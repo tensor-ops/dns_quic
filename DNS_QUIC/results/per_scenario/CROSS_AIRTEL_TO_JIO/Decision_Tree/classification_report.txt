@@ -1,0 +1,17 @@
+Model: Decision_Tree | Scenario: CROSS_AIRTEL_TO_JIO
+Train Samples: 40,650 | Val Samples: 7,174 | Test Samples: 53,486
+Train Time: 0.09s
+Test Accuracy: 0.7828 | Macro F1: 0.7768 | Weighted F1: 0.7716
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.6884    0.7548    0.7201     10017
+        DOH3     0.9145    0.8918    0.9030     10014
+         DOQ     0.6787    0.9521    0.7925     10002
+   HTTP3_WEB     0.8551    0.9253    0.8888     11309
+   HTTPS_WEB     0.8335    0.4441    0.5795     12144
+
+    accuracy                         0.7828     53486
+   macro avg     0.7941    0.7936    0.7768     53486
+weighted avg     0.7971    0.7828    0.7716     53486

@@ -1,0 +1,18 @@
+Model: XGBoost | Scenario: AIRTEL_ONLY
+Train Samples: 33,476 | Val Samples: 7,174 | Test Samples: 7,174
+Train Time: 2.32s
+Test Accuracy: 0.9398 | Macro F1: 0.9364 | Weighted F1: 0.9391
+5-Fold CV Accuracy: 0.9397 +/- 0.0016
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.9489    0.8671    0.9061       963
+        DOH3     0.9583    0.8728    0.9136      1502
+         DOQ     0.9314    0.9867    0.9583      1501
+   HTTP3_WEB     0.9401    0.9675    0.9536      1540
+   HTTPS_WEB     0.9280    0.9742    0.9506      1668
+
+    accuracy                         0.9398      7174
+   macro avg     0.9413    0.9337    0.9364      7174
+weighted avg     0.9405    0.9398    0.9391      7174

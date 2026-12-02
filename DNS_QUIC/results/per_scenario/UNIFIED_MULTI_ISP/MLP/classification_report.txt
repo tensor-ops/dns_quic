@@ -1,0 +1,18 @@
+Model: MLP | Scenario: UNIFIED_MULTI_ISP
+Train Samples: 70,917 | Val Samples: 15,196 | Test Samples: 15,197
+Train Time: 10.44s
+Test Accuracy: 0.8471 | Macro F1: 0.8443 | Weighted F1: 0.8468
+5-Fold CV Accuracy: 0.8490 +/- 0.0093
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.8389    0.8134    0.8260      2465
+        DOH3     0.8285    0.8087    0.8185      3005
+         DOQ     0.8044    0.8097    0.8070      3001
+   HTTP3_WEB     0.8697    0.9159    0.8922      3236
+   HTTPS_WEB     0.8836    0.8722    0.8779      3490
+
+    accuracy                         0.8471     15197
+   macro avg     0.8450    0.8440    0.8443     15197
+weighted avg     0.8469    0.8471    0.8468     15197

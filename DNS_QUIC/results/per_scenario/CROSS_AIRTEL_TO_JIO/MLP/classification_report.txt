@@ -1,0 +1,17 @@
+Model: MLP | Scenario: CROSS_AIRTEL_TO_JIO
+Train Samples: 40,650 | Val Samples: 7,174 | Test Samples: 53,486
+Train Time: 10.03s
+Test Accuracy: 0.7121 | Macro F1: 0.7098 | Weighted F1: 0.7083
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.7087    0.6850    0.6967     10017
+        DOH3     0.7352    0.7884    0.7609     10014
+         DOQ     0.5309    0.8271    0.6467     10002
+   HTTP3_WEB     0.8798    0.8573    0.8684     11309
+   HTTPS_WEB     0.8295    0.4414    0.5762     12144
+
+    accuracy                         0.7121     53486
+   macro avg     0.7368    0.7198    0.7098     53486
+weighted avg     0.7440    0.7121    0.7083     53486

@@ -1,0 +1,17 @@
+Model: Random_Forest | Scenario: CROSS_JIO_TO_AIRTEL
+Train Samples: 45,463 | Val Samples: 8,023 | Test Samples: 47,824
+Train Time: 1.35s
+Test Accuracy: 0.8891 | Macro F1: 0.8754 | Weighted F1: 0.8859
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.8859    0.6369    0.7411      6415
+        DOH3     0.9217    0.8493    0.8840     10018
+         DOQ     0.9174    0.9738    0.9448     10007
+   HTTP3_WEB     0.9119    0.9344    0.9230     10265
+   HTTPS_WEB     0.8248    0.9524    0.8840     11119
+
+    accuracy                         0.8891     47824
+   macro avg     0.8923    0.8694    0.8754     47824
+weighted avg     0.8914    0.8891    0.8859     47824

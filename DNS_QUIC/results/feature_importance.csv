@@ -1,0 +1,13 @@
+model,feature,importance,importance_pct
+Random_Forest,Current packet size,0.3807,38.07
+Random_Forest,Previous packet size,0.3462,34.62
+Random_Forest,Current time gap,0.1527,15.27
+Random_Forest,Previous time gap,0.1203,12.03
+XGBoost,Current packet size,0.4494,44.94
+XGBoost,Previous packet size,0.4074,40.74
+XGBoost,Current time gap,0.0741,7.41
+XGBoost,Previous time gap,0.0691,6.91
+Decision_Tree,Current packet size,0.5373,53.73
+Decision_Tree,Previous packet size,0.2841,28.41
+Decision_Tree,Current time gap,0.116,11.6
+Decision_Tree,Previous time gap,0.0626,6.26

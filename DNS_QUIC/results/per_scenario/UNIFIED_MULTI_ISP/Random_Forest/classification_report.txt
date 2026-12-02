@@ -1,0 +1,18 @@
+Model: Random_Forest | Scenario: UNIFIED_MULTI_ISP
+Train Samples: 70,917 | Val Samples: 15,196 | Test Samples: 15,197
+Train Time: 2.44s
+Test Accuracy: 0.9424 | Macro F1: 0.9411 | Weighted F1: 0.9422
+5-Fold CV Accuracy: 0.9445 +/- 0.0016
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.9252    0.9181    0.9216      2465
+        DOH3     0.9518    0.8942    0.9221      3005
+         DOQ     0.9389    0.9823    0.9601      3001
+   HTTP3_WEB     0.9512    0.9629    0.9570      3236
+   HTTPS_WEB     0.9419    0.9479    0.9449      3490
+
+    accuracy                         0.9424     15197
+   macro avg     0.9418    0.9411    0.9411     15197
+weighted avg     0.9425    0.9424    0.9422     15197

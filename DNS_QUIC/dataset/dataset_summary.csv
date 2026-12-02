@@ -1,0 +1,19 @@
+dataset,traffic_class,binary_type,packet_count,session_count,share_pct
+Jio,DOH,Encrypted DNS,10017,485,18.73
+Jio,DOH3,Encrypted DNS,10014,476,18.72
+Jio,DOQ,Encrypted DNS,10002,680,18.7
+Jio,HTTP3_WEB,Encrypted Web,11309,23,21.14
+Jio,HTTPS_WEB,Encrypted Web,12144,22,22.71
+Jio,TOTAL,All Classes,53486,1686,100.0
+Airtel,DOH,Encrypted DNS,6415,389,13.41
+Airtel,DOH3,Encrypted DNS,10018,475,20.95
+Airtel,DOQ,Encrypted DNS,10007,650,20.92
+Airtel,HTTP3_WEB,Encrypted Web,10265,17,21.46
+Airtel,HTTPS_WEB,Encrypted Web,11119,13,23.25
+Airtel,TOTAL,All Classes,47824,1544,100.0
+Unified (Jio + Airtel),DOH,Encrypted DNS,16432,874,16.22
+Unified (Jio + Airtel),DOH3,Encrypted DNS,20032,951,19.77
+Unified (Jio + Airtel),DOQ,Encrypted DNS,20009,1330,19.75
+Unified (Jio + Airtel),HTTP3_WEB,Encrypted Web,21574,40,21.3
+Unified (Jio + Airtel),HTTPS_WEB,Encrypted Web,23263,35,22.96
+Unified (Jio + Airtel),TOTAL,All Classes,101310,3230,100.0

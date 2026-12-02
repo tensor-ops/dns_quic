@@ -1,0 +1,18 @@
+Model: XGBoost | Scenario: UNIFIED_MULTI_ISP
+Train Samples: 70,917 | Val Samples: 15,196 | Test Samples: 15,197
+Train Time: 2.67s
+Test Accuracy: 0.9463 | Macro F1: 0.9450 | Weighted F1: 0.9460
+5-Fold CV Accuracy: 0.9489 +/- 0.0016
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.9336    0.9176    0.9255      2465
+        DOH3     0.9651    0.8938    0.9281      3005
+         DOQ     0.9353    0.9877    0.9608      3001
+   HTTP3_WEB     0.9547    0.9700    0.9623      3236
+   HTTPS_WEB     0.9423    0.9542    0.9482      3490
+
+    accuracy                         0.9463     15197
+   macro avg     0.9462    0.9447    0.9450     15197
+weighted avg     0.9466    0.9463    0.9460     15197

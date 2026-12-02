@@ -1,0 +1,18 @@
+Model: Decision_Tree | Scenario: JIO_ONLY
+Train Samples: 37,440 | Val Samples: 8,023 | Test Samples: 8,023
+Train Time: 0.10s
+Test Accuracy: 0.9418 | Macro F1: 0.9417 | Weighted F1: 0.9417
+5-Fold CV Accuracy: 0.9448 +/- 0.0027
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.9158    0.9188    0.9173      1503
+        DOH3     0.9584    0.9208    0.9392      1502
+         DOQ     0.9416    0.9773    0.9591      1500
+   HTTP3_WEB     0.9652    0.9629    0.9640      1697
+   HTTPS_WEB     0.9286    0.9292    0.9289      1821
+
+    accuracy                         0.9418      8023
+   macro avg     0.9419    0.9418    0.9417      8023
+weighted avg     0.9419    0.9418    0.9417      8023

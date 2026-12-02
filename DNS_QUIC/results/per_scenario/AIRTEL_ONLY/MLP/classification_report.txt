@@ -1,0 +1,18 @@
+Model: MLP | Scenario: AIRTEL_ONLY
+Train Samples: 33,476 | Val Samples: 7,174 | Test Samples: 7,174
+Train Time: 6.85s
+Test Accuracy: 0.8482 | Macro F1: 0.8428 | Weighted F1: 0.8473
+5-Fold CV Accuracy: 0.8394 +/- 0.0136
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.8204    0.8017    0.8109       963
+        DOH3     0.7951    0.8242    0.8094      1502
+         DOQ     0.8139    0.7428    0.7767      1501
+   HTTP3_WEB     0.8686    0.9273    0.8970      1540
+   HTTPS_WEB     0.9218    0.9185    0.9201      1668
+
+    accuracy                         0.8482      7174
+   macro avg     0.8440    0.8429    0.8428      7174
+weighted avg     0.8477    0.8482    0.8473      7174

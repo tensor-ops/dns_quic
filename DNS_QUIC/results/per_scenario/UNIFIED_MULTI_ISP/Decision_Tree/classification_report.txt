@@ -1,0 +1,18 @@
+Model: Decision_Tree | Scenario: UNIFIED_MULTI_ISP
+Train Samples: 70,917 | Val Samples: 15,196 | Test Samples: 15,197
+Train Time: 0.21s
+Test Accuracy: 0.9372 | Macro F1: 0.9357 | Weighted F1: 0.9369
+5-Fold CV Accuracy: 0.9398 +/- 0.0021
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.9078    0.9108    0.9093      2465
+        DOH3     0.9552    0.8875    0.9201      3005
+         DOQ     0.9363    0.9837    0.9594      3001
+   HTTP3_WEB     0.9459    0.9617    0.9537      3236
+   HTTPS_WEB     0.9361    0.9358    0.9360      3490
+
+    accuracy                         0.9372     15197
+   macro avg     0.9363    0.9359    0.9357     15197
+weighted avg     0.9374    0.9372    0.9369     15197

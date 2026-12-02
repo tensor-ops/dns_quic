@@ -1,0 +1,17 @@
+Model: XGBoost | Scenario: CROSS_AIRTEL_TO_JIO
+Train Samples: 40,650 | Val Samples: 7,174 | Test Samples: 53,486
+Train Time: 2.36s
+Test Accuracy: 0.8151 | Macro F1: 0.8126 | Weighted F1: 0.8061
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.7488    0.7798    0.7639     10017
+        DOH3     0.9203    0.9135    0.9169     10014
+         DOQ     0.8733    0.9670    0.9178     10002
+   HTTP3_WEB     0.7206    0.9525    0.8205     11309
+   HTTPS_WEB     0.8734    0.5100    0.6439     12144
+
+    accuracy                         0.8151     53486
+   macro avg     0.8273    0.8246    0.8126     53486
+weighted avg     0.8265    0.8151    0.8061     53486

@@ -1,0 +1,445 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=TealAccent,urlcolor=TealAccent,plainpages=false,pdfpagelabels]{hyperref}
+
+% Institutional Palette
+\definecolor{NavyBlue}{HTML}{14284B}
+\definecolor{TealAccent}{HTML}{0F7C8A}
+\definecolor{SlateBody}{HTML}{1E293B}
+\definecolor{MutedGrey}{HTML}{5A6B80}
+\definecolor{IceBg}{HTML}{F4F7FA}
+\definecolor{AlertRed}{HTML}{DC2626}
+\definecolor{GoodGreen}{HTML}{16A34A}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{MutedGrey}\textit{DNS in the QUIC Crowd: Multi-ISP Encrypted DNS Classification}}
+\fancyhead[R]{\small\color{MutedGrey}\textit{IIIT Allahabad}}
+\fancyfoot[C]{\small\color{MutedGrey}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\tcbset{
+    summarybox/.style={
+        colback=IceBg,
+        colframe=NavyBlue,
+        boxrule=0.8pt,
+        arc=3pt,
+        left=10pt,
+        right=10pt,
+        top=8pt,
+        bottom=8pt
+    },
+    findingbox/.style={
+        colback=IceBg,
+        colframe=TealAccent,
+        boxrule=0.9pt,
+        arc=3pt,
+        left=10pt,
+        right=10pt,
+        top=8pt,
+        bottom=8pt
+    }
+}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% TITLE PAGE
+% -----------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{0.4cm}
+    \includegraphics[width=2.8cm]{IIITA_Logo.png}\\[0.5cm]
+    {\large\bfseries\color{NavyBlue} INDIAN INSTITUTE OF INFORMATION TECHNOLOGY, ALLAHABAD}\\[0.15cm]
+    {\normalsize\color{MutedGrey} Department of Information Technology}\\[1.4cm]
+
+    \rule{\linewidth}{1.5pt}\\[0.45cm]
+    {\LARGE\bfseries\color{NavyBlue} DNS in the QUIC Crowd:\\[0.25cm]
+    Can Modern Encrypted DNS Hide Among Encrypted Web Traffic?}\\[0.35cm]
+    \rule{\linewidth}{1.5pt}\\[0.8cm]
+
+    {\large\itshape A Multi-ISP Empirical Study Using Verified Wire-Level Captures Across Jio and Airtel}\\[1.6cm]
+
+    \begin{tcolorbox}[summarybox, width=0.82\textwidth]
+        \centering
+        {\bfseries\color{NavyBlue} Submitted By}\\[0.3cm]
+        \begin{tabular}{ll}
+            \textbf{Kunal Singla} & \texttt{IIT2023239} \\
+            \textbf{Siddhartha Srivastava} & \texttt{IIT2023504} \\
+            \textbf{Parth Agrawal} & \texttt{IIT2023506} \\
+        \end{tabular}
+    \end{tcolorbox}
+
+    \vfill
+    {\normalsize\color{SlateBody} Final Project Technical Report}\\[0.15cm]
+    {\small\color{MutedGrey} December 2026}
+\end{titlepage}
+
+% -----------------------------------------------------------------------------
+% ABSTRACT & EXECUTIVE SUMMARY
+% -----------------------------------------------------------------------------
+\begin{abstract}
+Modern encrypted DNS standards---DNS-over-HTTPS (DoH, RFC~8484), DNS-over-HTTP/3 (DoH/3, RFC~9114), and DNS-over-QUIC (DoQ, RFC~9250)---encrypt DNS payloads inside TLS~1.3 and QUIC streams to prevent domain-level eavesdropping. However, encryption conceals payload contents rather than packet lengths and inter-arrival timing patterns. This report evaluates whether a passive network observer can still identify and separate modern encrypted DNS traffic from concurrent encrypted web traffic (\texttt{HTTPS\_WEB} and \texttt{HTTP3\_WEB}) across two commercial Indian Tier-1 ISPs (\textbf{Reliance Jio} and \textbf{Airtel}).
+
+Using a custom, strictly verified wire-level collection engine (\texttt{verified\_collector.py}) with kernel offloading disabled (\texttt{gro off}) and zero synthetic fallback, we curated a clean \textbf{101,310-packet} unified multi-ISP dataset spanning \textbf{3,230 isolated sessions} across five traffic classes. Removing all IP addresses, port numbers (\texttt{443}/\texttt{853}), SNI headers, ALPN strings, and payloads, we benchmarked four machine learning models (\textbf{XGBoost}, \textbf{Random Forest}, \textbf{Decision Tree}, and \textbf{MLP}) across intra-network, multi-ISP unified, unseen cross-ISP transfer, binary surveillance, and feature-ablation regimes. Our results demonstrate that \textbf{XGBoost} achieves \textbf{94.63\% 5-class accuracy} on the unified dataset (\textbf{95.71\%} on Jio, \textbf{93.98\%} on Airtel) and \textbf{96.00\% binary accuracy} (\textbf{0.9908 ROC-AUC}), capturing \textbf{83.67\%} of encrypted DNS packets at $\le 1.0\%$ web false-positive rate. Crucially, under unseen cross-carrier transfer (\textbf{Jio $\rightarrow$ Airtel}), \textbf{Random Forest} retains \textbf{88.91\% 5-class accuracy} (\textbf{91.03\% binary}), and feature ablation reveals that packet size sequences alone transfer across ISPs with only a \textbf{2.10\% drop}, confirming that packet length remains a carrier-invariant protocol fingerprint.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% -----------------------------------------------------------------------------
+% 1. INTRODUCTION & PROBLEM STATEMENT
+% -----------------------------------------------------------------------------
+\section{Introduction and Problem Statement}
+
+\subsection{Motivation}
+Traditional DNS transmits domain queries in cleartext over UDP/TCP port~53, exposing every website a user attempts to visit to passive on-path observers. To remediate this privacy gap, modern browsers, operating systems, and public resolvers have migrated toward encrypted DNS protocols:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{DoH (RFC~8484):} DNS messages encapsulated in HTTP over TLS~1.3 / TCP port~443.
+    \item \textbf{DoH/3 (RFC~9114):} DNS messages encapsulated in HTTP/3 over QUIC / UDP port~443.
+    \item \textbf{DoQ (RFC~9250):} Native DNS framing directly over dedicated QUIC streams on UDP port~853.
+\end{itemize}
+
+\subsection{The Threat Model}
+While TLS~1.3 and QUIC cryptographically hide query domains and resource records, a passive observer tapping the wire still observes outer packet metadata: packet byte lengths ($L_i$), sequential transitions ($L_{i-1} \rightarrow L_i$), and microsecond inter-arrival time gaps ($\Delta T_i, \Delta T_{i-1}$). Prior foundational studies such as Csikor et al.~\cite{csikor2021} focused on TCP-based DoH versus web traffic, while Moure-Garrido et al.~\cite{moure2025} studied isolated DoQ flows in controlled laboratory environments. Neither examined all modern TCP and QUIC encrypted DNS and web protocols jointly across real-world commercial ISPs under strict zero-leakage feature sanitization.
+
+\subsection{Research Objectives}
+This project investigates four core research questions:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{RQ1 (Multi-Protocol Detection):} Using only observable packet sizes and inter-arrival timing, can classifiers separate all 5 modern encrypted classes (\texttt{DOH}, \texttt{DOH3}, \texttt{DOQ}, \texttt{HTTP3\_WEB}, \texttt{HTTPS\_WEB})?
+    \item \textbf{RQ2 (Cross-ISP Generalization):} Do models trained exclusively on Reliance Jio generalize to unseen Airtel traffic (and vice versa) without retraining?
+    \item \textbf{RQ3 (Feature Mechanics):} Which metadata features drive classification—packet lengths or arrival timing—and how do they behave under carrier domain shift?
+    \item \textbf{RQ4 (Surveillance Reliability):} Can an observer intercept encrypted DNS flows while maintaining a web false-positive rate (FPR) below $1.0\%$ or $0.5\%$?
+\end{enumerate}
+
+% -----------------------------------------------------------------------------
+% 2. DATA COLLECTION & DATASET CONSOLIDATION
+% -----------------------------------------------------------------------------
+\section{Verified Traffic Collection and Dataset Architecture}
+
+\subsection{Wire-Level Capture Engine (\texttt{verified\_collector.py})}
+To avoid synthetic artifacts or kernel-merged super-packets, all traffic was captured on a live Linux node using \texttt{collector/verified\_collector.py}:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Hardware MTU Enforcement:} Generic Receive Offload (\texttt{GRO}) was disabled on the capture interface (\texttt{sudo ethtool -K <iface> gro off}) so incoming TCP/UDP segments respect physical interface MTU ($\le 1500$ bytes).
+    \item \textbf{Session Isolation:} Each connection spawns an isolated \texttt{tcpdump} instance with a strict 5-tuple Berkeley Packet Filter (BPF) matching the local ephemeral port and target IPv4 address.
+    \item \textbf{Application-Level Ground Truth:} DNS sessions (\texttt{DOQ} to \texttt{dns.adguard-dns.com:853}; \texttt{DOH}/\texttt{DOH3} to \texttt{cloudflare-dns.com:443}) are accepted only upon verified \texttt{NOERROR}/\texttt{NXDOMAIN} responses; web sessions (\texttt{HTTPS\_WEB}/\texttt{HTTP3\_WEB} to \texttt{cloudflare.com} and \texttt{google.com}) require valid HTTP~200 responses.
+    \item \textbf{Capture Quality Gates:} Sessions with non-zero kernel drops, IPv4 fragmentation, one-way traffic, or non-monotonic timestamps are automatically rejected.
+\end{itemize}
+
+\subsection{Zero-Leakage Feature Sanitization}
+All primary ML models receive strictly four observable wire-level features extracted via \texttt{dpkt}:
+\begin{equation}
+    \mathbf{x}_i = \big[ L_i,\; L_{i-1},\; \Delta T_i,\; \Delta T_{i-1} \big]
+\end{equation}
+where $L_i$ is the IPv4 total packet length (bytes) and $\Delta T_i = t_i - t_{i-1}$ is the inter-arrival time delta (seconds). IP addresses, TCP/UDP port numbers (\texttt{443}/\texttt{853}), SNI hostnames, ALPN strings, and application payloads are completely withheld from the models.
+
+\subsection{Unified Multi-ISP Dataset Composition}
+Consolidating the per-class captures via \texttt{src/prepare\_dataset.py} yields \textbf{101,310 verified packet records} across \textbf{3,230 sessions} with \textbf{0 missing or null values}. Table~\ref{tab:dataset} summarizes the class and network breakdown, illustrated visually in Figure~\ref{fig:dataset_dist}.
+
+\begin{table}[H]
+\centering
+\caption{Consolidated Multi-ISP Dataset Composition (Jio + Airtel)}
+\label{tab:dataset}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccr@{}}
+\toprule
+\textbf{Traffic Class} & \textbf{Category} & \textbf{Transport} & \textbf{Jio Pkts} & \textbf{Airtel Pkts} & \textbf{Unified Pkts} & \textbf{Sessions} & \textbf{Share} \\
+\midrule
+\texttt{DOH} & Encrypted DNS & TCP / 443 & 10,017 & 6,415 & 16,432 & 874 & 16.22\% \\
+\texttt{DOH3} & Encrypted DNS & UDP / 443 & 10,014 & 10,018 & 20,032 & 951 & 19.77\% \\
+\texttt{DOQ} & Encrypted DNS & UDP / 853 & 10,002 & 10,007 & 20,009 & 1,330 & 19.75\% \\
+\texttt{HTTP3\_WEB} & Encrypted Web & UDP / 443 & 11,309 & 10,265 & 21,574 & 40 & 21.30\% \\
+\texttt{HTTPS\_WEB} & Encrypted Web & TCP / 443 & 12,144 & 11,119 & 23,263 & 35 & 22.96\% \\
+\midrule
+\textbf{TOTAL} & \textbf{All 5 Classes} & \textbf{TCP + UDP} & \textbf{53,486} & \textbf{47,824} & \textbf{101,310} & \textbf{3,230} & \textbf{100.00\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{../results/plots/dataset_distribution.png}
+    \caption{Packet count distribution across the five encrypted traffic classes for Reliance Jio (53,486 packets) and Airtel (47,824 packets).}
+    \label{fig:dataset_dist}
+\end{figure}
+
+% -----------------------------------------------------------------------------
+% 3. EXPERIMENTAL METHODOLOGY
+% -----------------------------------------------------------------------------
+\section{Experimental Setup and Model Portfolio}
+
+Implemented in \texttt{src/train\_and\_evaluate.py}, our evaluation benchmarks four representative machine learning architectures:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{XGBoost:} Gradient-boosted histogram decision trees ($N=200$ estimators, max depth $=8$, learning rate $=0.1$).
+    \item \textbf{Random Forest:} Bagged decision tree ensemble ($N=200$ estimators, Gini impurity).
+    \item \textbf{Decision Tree:} Single CART classifier (max depth $=20$) as an interpretable non-linear baseline.
+    \item \textbf{MLP (Multi-Layer Perceptron):} Deep neural network with hidden layers $(128, 64)$, early stopping, and \texttt{StandardScaler} feature normalization.
+\end{enumerate}
+
+All intra-network and unified experiments use a stratified \textbf{70\% / 15\% / 15\%} train/validation/test split alongside \textbf{5-fold stratified cross-validation}. Cross-ISP evaluations train exclusively on one carrier (with 85\%/15\% train/val split) and evaluate on 100\% of the unseen carrier's corpus.
+
+% -----------------------------------------------------------------------------
+% 4. RESULTS AND ANALYSIS
+% -----------------------------------------------------------------------------
+\section{Experimental Results and Analysis}
+
+\subsection{5-Class Multi-Protocol Classification (RQ1 \& RQ2)}
+Table~\ref{tab:master_results} presents the complete 5-class benchmark across all five scenarios. On the unified multi-ISP dataset (101,310 packets), \textbf{XGBoost} achieves \textbf{94.63\% test accuracy} (\textbf{94.50\% Macro-F1}, \textbf{94.89\% $\pm$ 0.16\%} 5-fold CV), closely followed by \textbf{Random Forest} (\textbf{94.24\%}) and \textbf{Decision Tree} (\textbf{93.72\%}). The neural baseline (\textbf{MLP}) achieves \textbf{84.71\%}, trailing tree ensembles by nearly 10 percentage points.
+
+\begin{table}[H]
+\centering
+\caption{5-Class Multi-Protocol Classification Performance Across All Scenarios}
+\label{tab:master_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccrr@{}}
+\toprule
+\textbf{Scenario} & \textbf{Model} & \textbf{Train Acc} & \textbf{Val Acc} & \textbf{Test Acc} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{5-Fold CV} & \textbf{Time (s)} \\
+\midrule
+\texttt{UNIFIED\_MULTI\_ISP} & \textbf{XGBoost} & 95.80\% & 94.93\% & \textbf{94.63\%} & \textbf{94.50\%} & 94.60\% & 94.89\% $\pm$ 0.16\% & 2.67 \\
+(101,310 packets) & Random Forest & 98.06\% & 94.50\% & 94.24\% & 94.11\% & 94.22\% & 94.45\% $\pm$ 0.16\% & 2.44 \\
+ & Decision Tree & 96.80\% & 93.76\% & 93.72\% & 93.57\% & 93.69\% & 93.98\% $\pm$ 0.21\% & 0.21 \\
+ & MLP & 84.69\% & 84.28\% & 84.71\% & 84.43\% & 84.68\% & 84.90\% $\pm$ 0.93\% & 10.44 \\
+\midrule
+\texttt{JIO\_ONLY} & \textbf{XGBoost} & 97.14\% & 95.59\% & \textbf{95.71\%} & \textbf{95.69\%} & 95.71\% & 95.78\% $\pm$ 0.15\% & 2.31 \\
+(53,486 packets) & Random Forest & 98.71\% & 95.38\% & 95.48\% & 95.46\% & 95.47\% & 95.46\% $\pm$ 0.19\% & 1.13 \\
+ & Decision Tree & 98.18\% & 94.33\% & 94.18\% & 94.17\% & 94.17\% & 94.48\% $\pm$ 0.27\% & 0.10 \\
+ & MLP & 83.74\% & 83.17\% & 83.50\% & 83.30\% & 83.55\% & 82.14\% $\pm$ 2.09\% & 8.19 \\
+\midrule
+\texttt{AIRTEL\_ONLY} & \textbf{XGBoost} & 95.38\% & 94.35\% & \textbf{93.98\%} & \textbf{93.64\%} & 93.91\% & 93.97\% $\pm$ 0.16\% & 2.32 \\
+(47,824 packets) & Random Forest & 97.60\% & 94.12\% & 93.17\% & 92.85\% & 93.13\% & 93.58\% $\pm$ 0.31\% & 0.87 \\
+ & Decision Tree & 97.02\% & 93.20\% & 92.14\% & 91.76\% & 92.09\% & 92.83\% $\pm$ 0.25\% & 0.08 \\
+ & MLP & 85.37\% & 84.83\% & 84.82\% & 84.28\% & 84.73\% & 83.94\% $\pm$ 1.36\% & 6.85 \\
+\midrule
+\texttt{CROSS\_JIO\_TO\_AIRTEL} & \textbf{Random Forest} & 98.67\% & 95.53\% & \textbf{88.91\%} & \textbf{87.54\%} & 88.59\% & --- & 1.35 \\
+(Test: 47,824 Airtel) & Decision Tree & 98.09\% & 94.48\% & 84.15\% & 82.91\% & 83.79\% & --- & 0.13 \\
+ & MLP & 86.13\% & 85.30\% & 81.95\% & 80.50\% & 81.68\% & --- & 12.03 \\
+ & XGBoost & 97.00\% & 95.67\% & 73.00\% & 71.67\% & 71.45\% & --- & 2.45 \\
+\midrule
+\texttt{CROSS\_AIRTEL\_TO\_JIO} & \textbf{XGBoost} & 95.21\% & 94.40\% & \textbf{81.51\%} & \textbf{81.26\%} & 80.61\% & --- & 2.36 \\
+(Test: 53,486 Jio) & Decision Tree & 96.93\% & 92.97\% & 78.28\% & 77.68\% & 77.16\% & --- & 0.09 \\
+ & Random Forest & 97.53\% & 93.78\% & 78.21\% & 77.38\% & 76.82\% & --- & 1.10 \\
+ & MLP & 87.59\% & 87.27\% & 71.21\% & 70.98\% & 70.83\% & --- & 10.03 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../results/plots/model_accuracy_comparison.png}
+        \caption{Intra-Network \& Unified Accuracy}
+        \label{fig:intra_comp}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../results/plots/cross_network_domain_shift.png}
+        \caption{Cross-ISP Transfer (No Fine-Tuning)}
+        \label{fig:cross_comp}
+    \end{subfigure}
+    \caption{Model accuracy comparison across intra-network scenarios (left) and unseen cross-carrier transfer (right).}
+    \label{fig:model_comparisons}
+\end{figure}
+
+\subsubsection*{Per-Class Behavior and Cross-Carrier Insight}
+Table~\ref{tab:per_class} details the per-protocol precision, recall, and F1-score for the best Unified model (XGBoost) and the best Cross-ISP model (Random Forest on \texttt{Jio $\rightarrow$ Airtel}), alongside their confusion matrices in Figure~\ref{fig:cm_matrices}.
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Unified Performance:} All five classes exceed 92.5\% F1-score. Native \texttt{DOQ} reaches \textbf{98.77\% recall} (96.08\% F1), and \texttt{HTTP3\_WEB} achieves \textbf{96.23\% F1}.
+    \item \textbf{Cross-ISP Transfer Dynamics:} While \textbf{Random Forest} transfers from Jio to Airtel at \textbf{88.91\%} (\texttt{DOQ} 94.48\% F1, \texttt{HTTP3\_WEB} 92.30\% F1), \texttt{DOH} recall drops to \textbf{63.69\%} due to overlapping TCP~443 packet boundaries with \texttt{HTTPS\_WEB}. Moreover, Random Forest outperforms XGBoost (\texttt{73.00\%}) in \texttt{Jio $\rightarrow$ Airtel} transfer because bagging averages out carrier-specific timing thresholds rather than fitting sharp sequential splits.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Per-Protocol Classification Breakdown (Unified XGBoost vs. Cross-Network Jio $\rightarrow$ Airtel RF)}
+\label{tab:per_class}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l|ccc|ccc@{}}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{Unified Multi-ISP (XGBoost, $n=15,197$)}} & \multicolumn{3}{c}{\textbf{Cross Jio $\rightarrow$ Airtel (RF, $n=47,824$)}} \\
+\textbf{Protocol Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} \\
+\midrule
+\texttt{DOH} & 93.36\% & 91.76\% & 92.55\% & 88.59\% & 63.69\% & 74.11\% \\
+\texttt{DOH3} & 96.51\% & 89.38\% & 92.81\% & 92.17\% & 84.93\% & 88.40\% \\
+\texttt{DOQ} & 93.53\% & 98.77\% & 96.08\% & 91.74\% & 97.38\% & 94.48\% \\
+\texttt{HTTP3\_WEB} & 95.47\% & 97.00\% & 96.23\% & 91.19\% & 93.44\% & 92.30\% \\
+\texttt{HTTPS\_WEB} & 94.23\% & 95.42\% & 94.82\% & 82.48\% & 95.24\% & 88.40\% \\
+\midrule
+\textbf{Macro / Overall} & \textbf{94.62\%} & \textbf{94.47\%} & \textbf{94.50\%} & \textbf{89.23\%} & \textbf{86.94\%} & \textbf{87.54\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../results/per_scenario/UNIFIED_MULTI_ISP/XGBoost/confusion_matrix.png}
+        \caption{Unified Multi-ISP — XGBoost (94.63\% Acc)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../results/per_scenario/CROSS_JIO_TO_AIRTEL/Random_Forest/confusion_matrix.png}
+        \caption{Cross Jio $\rightarrow$ Airtel — RF (88.91\% Acc)}
+    \end{subfigure}
+    \caption{Test set confusion matrices illustrating protocol-level separability within the unified corpus and across unseen carrier transfer.}
+    \label{fig:cm_matrices}
+\end{figure}
+
+% -----------------------------------------------------------------------------
+% 4.2 BINARY DETECTION & LOW-FPR SURVEILLANCE
+% -----------------------------------------------------------------------------
+\subsection{Binary Encrypted DNS Surveillance \& Low-FPR Operating Points (RQ4)}
+Grouping all encrypted DNS classes (\texttt{DOH}, \texttt{DOH3}, \texttt{DOQ}) against encrypted web traffic (\texttt{HTTP3\_WEB}, \texttt{HTTPS\_WEB}) evaluates an adversary's ability to intercept DNS queries while avoiding false alarms on ordinary web browsing. As shown in Table~\ref{tab:binary} and Figure~\ref{fig:roc_low_fpr}, \textbf{XGBoost} achieves \textbf{96.00\% binary accuracy} and \textbf{0.9908 ROC-AUC} (\texttt{TP = 10,838}, \texttt{FP = 353}, \texttt{FN = 457}, \texttt{TN = 8,614}). Crucially, when tuned to strict operational thresholds:
+\begin{itemize}[leftmargin=1.5em]
+    \item At \textbf{Web FPR $\le 1.0\%$}, XGBoost captures \textbf{83.67\%} of all encrypted DNS packets with \textbf{99.08\% precision}.
+    \item At \textbf{Web FPR $\le 0.5\%$} ($<1$ false alarm per 200 web packets), XGBoost intercepts \textbf{68.13\%} of DNS packets (\textbf{99.43\% precision}), and \textbf{73.51\%} on Jio-only captures.
+    \item At \textbf{Web FPR $\le 0.1\%$} ($<1$ false alarm per 1,000 web packets), XGBoost retains \textbf{46.25\%} recall at \textbf{99.85\% precision}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Binary Encrypted DNS vs. Web Detection \& Low-FPR Surveillance Points (Unified Dataset)}
+\label{tab:binary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc} & \textbf{DNS Prec} & \textbf{DNS Rec} & \textbf{AUC} & \textbf{Web FPR} & \textbf{Rec @ 1\% FPR} & \textbf{Rec @ 0.5\% FPR} & \textbf{Rec @ 0.1\% FPR} \\
+\midrule
+\textbf{XGBoost} & \textbf{96.00\%} & \textbf{96.85\%} & \textbf{95.95\%} & \textbf{0.9908} & \textbf{3.94\%} & \textbf{83.67\%} & \textbf{68.13\%} & \textbf{46.25\%} \\
+Random Forest & 95.58\% & 96.27\% & 95.78\% & 0.9871 & 4.67\% & 80.24\% & 56.95\% & 0.00\% \\
+Decision Tree & 95.08\% & 95.95\% & 95.19\% & 0.9609 & 5.06\% & 0.00\% & 0.00\% & 0.00\% \\
+MLP & 89.84\% & 89.74\% & 92.32\% & 0.9472 & 13.29\% & 35.92\% & 22.51\% & 6.46\% \\
+\midrule
+Cross Jio$\rightarrow$Airtel (RF) & 91.03\% & 94.85\% & 88.59\% & 0.9481 & 5.95\% & 50.79\% & 35.12\% & 0.00\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{../results/plots/roc_and_low_fpr_analysis.png}
+    \caption{Zoomed ROC curves ($\text{FPR} \le 10\%$) demonstrating high DNS interception recall below the 0.5\%–1.0\% Web FPR surveillance regime.}
+    \label{fig:roc_low_fpr}
+\end{figure}
+
+% -----------------------------------------------------------------------------
+% 4.3 FEATURE IMPORTANCE & ABLATION
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance and Cross-ISP Ablation Mechanics (RQ3)}
+To determine *why* the models generalize across independent carriers, we extracted feature importances across all tree classifiers (Table~\ref{tab:feat_imp}, Figure~\ref{fig:feat_imp}) and ran a controlled feature ablation study (Table~\ref{tab:ablation}, Figure~\ref{fig:ablation}).
+
+\begin{table}[H]
+\centering
+\caption{Relative Feature Importance (\%) Across Tree Models on the Unified Dataset}
+\label{tab:feat_imp}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Observable Metadata Feature} & \textbf{Random Forest} & \textbf{XGBoost} & \textbf{Decision Tree} \\
+\midrule
+\texttt{Current packet size} ($L_i$) & 38.07\% & 44.94\% & 53.73\% \\
+\texttt{Previous packet size} ($L_{i-1}$) & 34.62\% & 40.74\% & 28.41\% \\
+\midrule
+\textbf{Total Size Contribution} & \textbf{72.69\%} & \textbf{85.68\%} & \textbf{82.14\%} \\
+\midrule
+\texttt{Current time gap} ($\Delta T_i$) & 15.27\% & 7.41\% & 11.60\% \\
+\texttt{Previous time gap} ($\Delta T_{i-1}$) & 12.03\% & 6.91\% & 6.26\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Feature Ablation Study (Random Forest): Size Invariance vs. Timing Collapse}
+\label{tab:ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Feature Subset} & \textbf{Unified (70/30)} & \textbf{Jio Same-Net} & \textbf{Cross: Jio$\rightarrow$Airtel} & \textbf{Cross: Airtel$\rightarrow$Jio} & \textbf{Jio$\rightarrow$Airtel Drop} \\
+\midrule
+All 4 Features (Size + Timing) & 94.37\% & 95.43\% & 89.08\% & 79.49\% & 6.34\% \\
+\textbf{Size-Only ($L_i, L_{i-1}$)} & 89.47\% & 89.84\% & \textbf{87.74\%} & 71.80\% & \textbf{2.10\%} \\
+Timing-Only ($\Delta T_i, \Delta T_{i-1}$) & 58.79\% & 66.49\% & 39.09\% & 48.15\% & 27.40\% \\
+All 4 Features + Direction & \textbf{94.64\%} & \textbf{95.52\%} & \textbf{89.97\%} & 78.72\% & 5.55\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../results/plots/feature_importance_comparison.png}
+        \caption{Feature Importance Comparison}
+        \label{fig:feat_imp}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../results/plots/ablation_size_vs_timing.png}
+        \caption{Ablation: Size vs. Timing Across ISPs}
+        \label{fig:ablation}
+    \end{subfigure}
+    \caption{Feature importance (left) and cross-network ablation (right), proving that packet sizes anchor cross-carrier generalization.}
+    \label{fig:feat_analysis}
+\end{figure}
+
+% -----------------------------------------------------------------------------
+% 5. KEY FINDINGS & CONCLUSIONS
+% -----------------------------------------------------------------------------
+\section{Key Findings and Conclusions}
+
+\begin{tcolorbox}[findingbox]
+\textbf{Summary of Key Findings}
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{Encrypted DNS Cannot Hide in the Web Crowd:} Across 101,310 verified packets on Jio and Airtel, \textbf{XGBoost} separates all 5 protocols with \textbf{94.63\% accuracy} and distinguishes encrypted DNS from web traffic at \textbf{96.00\% accuracy} (\textbf{0.9908 ROC-AUC}), retaining \textbf{83.67\% recall} at $\le 1.0\%$ web FPR.
+    \item \textbf{Packet Size Sequences Are Carrier-Invariant Anchors:} Packet sizes account for \textbf{72.7\%--85.7\%} of tree model importance. Under \texttt{Size-Only} ablation, \texttt{Jio $\rightarrow$ Airtel} cross-network accuracy drops by only \textbf{2.10\%} (\texttt{89.84\%} $\rightarrow$ \texttt{87.74\%}), whereas \texttt{Timing-Only} suffers a \textbf{27.40\%} collapse (\texttt{66.49\%} $\rightarrow$ \texttt{39.09\%}) due to ISP-specific queuing and latency variance.
+    \item \textbf{Bagged Ensembles Transfer Better Than Boosted Trees Across Carriers:} While XGBoost leads intra-network benchmarks (\textbf{95.71\%} Jio, \textbf{93.98\%} Airtel), \textbf{Random Forest} achieves the highest unseen cross-carrier transfer (\textbf{88.91\%} 5-class and \textbf{91.03\%} binary on \texttt{Jio $\rightarrow$ Airtel}) because bootstrap aggregation resists overfitting to carrier timing noise.
+    \item \textbf{Decision Trees Outperform Neural Networks on Wire Metadata:} All tree models achieve \textbf{93.7\%--94.6\%} accuracy in under 3 seconds, outperforming \textbf{MLP (84.71\%)} because discrete protocol boundaries (e.g., QUIC Initial $\ge 1200\text{ B}$, DNS queries $60\text{--}180\text{ B}$, web MTU $1460\text{ B}$) align naturally with axis-aligned splits.
+    \item \textbf{Protocol-Level Privacy Vulnerability:} Unless padding or traffic shaping (such as RFC~8467 uniform block padding combined with cover traffic) obscures packet-length transitions, encrypted DNS remains highly fingerprintable across commercial networks.
+\end{enumerate}
+\end{tcolorbox}
+
+% -----------------------------------------------------------------------------
+% REFERENCES
+% -----------------------------------------------------------------------------
+\begin{thebibliography}{9}
+\bibitem{csikor2021}
+L. Csikor, H. Singh, M. S. Kang, and D. Basu, ``Privacy of DNS-over-HTTPS: Requiem for a Dream?,'' \textit{IEEE European Symposium on Security and Privacy (EuroS\&P)}, 2021.
+
+\bibitem{moure2025}
+M. Moure-Garrido, et al., ``Fingerprinting Encrypted DNS: Exploiting Metadata Leakage in DNS over QUIC,'' \textit{IEEE International Symposium on Modeling, Analysis, and Simulation of Wireless and Mobile Systems (MSWiM)}, 2025.
+
+\bibitem{rfc8484}
+P. Hoffman and P. McManus, ``DNS Queries over HTTPS (DoH),'' IETF RFC~8484, October 2018.
+
+\bibitem{rfc9114}
+M. Bishop, ``HTTP/3,'' IETF RFC~9114, June 2022.
+
+\bibitem{rfc9250}
+C. Huitema, S. Dickinson, and A. Mankin, ``DNS over Dedicated QUIC Connections (DoQ),'' IETF RFC~9250, May 2022.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,18 @@
+Model: MLP | Scenario: JIO_ONLY
+Train Samples: 37,440 | Val Samples: 8,023 | Test Samples: 8,023
+Train Time: 8.19s
+Test Accuracy: 0.8350 | Macro F1: 0.8330 | Weighted F1: 0.8355
+5-Fold CV Accuracy: 0.8214 +/- 0.0209
+
+--- CLASSIFICATION REPORT (TEST SET) ---
+              precision    recall  f1-score   support
+
+         DOH     0.8442    0.8363    0.8402      1503
+        DOH3     0.7506    0.8236    0.7854      1502
+         DOQ     0.7914    0.7687    0.7798      1500
+   HTTP3_WEB     0.9255    0.8998    0.9125      1697
+   HTTPS_WEB     0.8572    0.8375    0.8472      1821
+
+    accuracy                         0.8350      8023
+   macro avg     0.8338    0.8332    0.8330      8023
+weighted avg     0.8369    0.8350    0.8355      8023
